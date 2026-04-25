@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🚗 Pixel Porsche 911</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  :root {
+    --sky-top: #020818;
+    --sky-bot: #0a1a3a;
+    --ground: #111827;
+    --road: #1a1a2e;
+    --line: #f5c518;
+    --transition: 2.5s;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; image-rendering:pixelated; }
+
+  body {
+    background: var(--sky-top);
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Press Start 2P', monospace;
+    cursor: default;
+  }
+
+  /* ── SKY ── */
+  #sky {
+    position: absolute;
+    inset: 0 0 30% 0;
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-bot));
+    transition: background var(--transition);
+    z-index: 0;
+  }
+
+  body.day #sky {
+    background: linear-gradient(to bottom, #1a6fd4, #87ceeb);
+  }
+
+  /* ── STARS ── */
+  #stars {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transition: opacity 1.5s;
+  }
+  body.day #stars { opacity: 0; }
+
+  /* ── CLOUDS (day only) ── */
+  #clouds {
+    position: absolute;
+    top: 8%;
+    left: 0; width: 100%;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 1.5s 1s;
+    pointer-events: none;
+  }
+  body.day #clouds { opacity: 1; }
+
+  .cloud {
+    position: absolute;
+    display: flex;
+    gap: 0;
+    image-rendering: pixelated;
+  }
+
+  /* pixel cloud blocks */
+  .cloud canvas { display: block; }
+
+  /* ── CELESTIAL BODY ── */
+  #celestial {
+    position: absolute;
+    top: 12%;
+    right: 12%;
+    z-index: 3;
+    cursor: pointer;
+    transition: top var(--transition), right var(--transition);
+  }
+
+  #celestial:hover { filter: brightness(1.2); }
+
+  #celestial-canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  #celestial-hint {
+    position: absolute;
+    bottom: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 7px;
+    color: rgba(255,255,255,0.5);
+    white-space: nowrap;
+    text-align: center;
+    transition: opacity 0.5s;
+    pointer-events: none;
+  }
+  body.day #celestial-hint { color: rgba(0,0,0,0.35); }
+
+  /* ── MOUNTAINS ── */
+  #mountains {
+    position: absolute;
+    bottom: 30%;
+    left: 0; width: 100%;
+    z-index: 2;
+    image-rendering: pixelated;
+  }
+
+  /* ── GROUND ── */
+  #ground {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30%;
+    background: #111827;
+    z-index: 3;
+    transition: background var(--transition);
+  }
+  body.day #ground { background: #2d5a1b; }
+
+  /* ── ROAD ── */
+  #road {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 22%;
+    background: #1a1a2e;
+    z-index: 4;
+    overflow: hidden;
+    transition: background var(--transition);
+  }
+  body.day #road { background: #444; }
+
+  /* road dashes */
+  #road-dashes {
+    position: absolute;
+    top: 50%; left: 0;
+    transform: translateY(-50%);
+    width: 200%;
+    height: 6px;
+    display: flex;
+    gap: 40px;
+    animation: dashMove 0.5s linear infinite;
+  }
+
+  @keyframes dashMove {
+    from { transform: translateY(-50%) translateX(0); }
+    to   { transform: translateY(-50%) translateX(-80px); }
+  }
+
+  .dash {
+    flex-shrink: 0;
+    width: 60px; height: 6px;
+    background: var(--line);
+    opacity: 0.7;
+    image-rendering: pixelated;
+  }
+  body.day .dash { background: #fff; opacity: 0.6; }
+
+  /* road lines */
+  #road::before, #road::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 3px;
+    background: #fff;
+    opacity: 0.15;
+  }
+  #road::before { top: 0; }
+  #road::after  { bottom: 0; }
+
+  /* ── CAR ── */
+  #car-wrap {
+    position: absolute;
+    bottom: calc(22% + 4px);
+    left: -220px;
+    z-index: 10;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.7));
+    animation: carDrive 6s linear infinite;
+  }
+
+  @keyframes carDrive {
+    0%   { left: -220px; }
+    100% { left: calc(100% + 20px); }
+  }
+
+  /* headlight beams */
+  #headlight-beam {
+    position: absolute;
+    right: -1px;
+    top: 38px;
+    width: 180px;
+    height: 40px;
+    background: linear-gradient(to right, rgba(255,240,160,0.55) 0%, transparent 100%);
+    clip-path: polygon(0 40%, 100% 0%, 100% 100%, 0 60%);
+    pointer-events: none;
+    transition: opacity var(--transition);
+    transform: scaleX(-1);
+  }
+  body.day #headlight-beam { opacity: 0.15; }
+
+  /* wheel spin */
+  .wheel-anim { animation: spin 0.35s linear infinite; }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* exhaust */
+  #exhaust {
+    position: absolute;
+    left: -20px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .puff {
+    width: 8px; height: 8px;
+    background: rgba(180,180,200,0.5);
+    border-radius: 50%;
+    animation: puffOut 0.6s ease-out infinite;
+  }
+  .puff:nth-child(2) { animation-delay: 0.2s; width:6px; height:6px; }
+  .puff:nth-child(3) { animation-delay: 0.4s; width:4px; height:4px; }
+  @keyframes puffOut {
+    0%   { transform: translateX(0) scale(1); opacity:0.5; }
+    100% { transform: translateX(-30px) scale(2.5); opacity:0; }
+  }
+
+  /* ── SUN RAYS ── */
+  #sun-rays {
+    position: absolute;
+    top: 12%;
+    right: 12%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  body.day #sun-rays { opacity: 1; }
+
+  /* ── TITLE ── */
+  #title {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    z-index: 20;
+    font-size: 9px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.8;
+    text-shadow: 0 0 10px rgba(255,200,0,0.4);
+    transition: color var(--transition);
+  }
+  body.day #title { color: rgba(0,0,40,0.5); text-shadow: none; }
+
+  /* ── MODE BADGE ── */
+  #mode-badge {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    z-index: 20;
+    font-size: 8px;
+    padding: 6px 10px;
+    border: 2px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.5);
+    transition: all var(--transition);
+    image-rendering: pixelated;
+  }
+  body.day #mode-badge {
+    border-color: rgba(0,0,0,0.15);
+    color: rgba(0,0,60,0.45);
+  }
+</style>
+</head>
+<body>
+
+<div id="sky"></div>
+<div id="stars"><canvas id="star-canvas"></canvas></div>
+<div id="clouds"></div>
+
+<!-- Sun rays behind celestial -->
+<canvas id="sun-rays" width="260" height="260"></canvas>
+
+<!-- Clickable moon/sun -->
+<div id="celestial" onclick="toggleDayNight()">
+  <canvas id="celestial-canvas" width="80" height="80"></canvas>
+  <div id="celestial-hint">CLICK ME</div>
+</div>
+
+<!-- Mountains -->
+<canvas id="mountains"></canvas>
+
+<div id="ground"></div>
+<div id="road">
+  <div id="road-dashes"></div>
+</div>
+
+<!-- Car -->
+<div id="car-wrap">
+  <div id="headlight-beam"></div>
+  <div id="exhaust">
+    <div class="puff"></div>
+    <div class="puff"></div>
+    <div class="puff"></div>
+  </div>
+  <canvas id="car-canvas" width="200" height="90"></canvas>
+</div>
+
+<div id="title">PIXEL PORSCHE 911<br><span style="font-size:6px;opacity:0.6">NIGHT CRUISE</span></div>
+<div id="mode-badge">🌙 NIGHT</div>
+
+<script>
+// ── PIXEL SCALE ────────────────────────────────────────────────────────────
+const PX = 4; // each "pixel" is 4x4 real pixels
+
+// ── STARS ─────────────────────────────────────────────────────────────────
+const starCanvas = document.getElementById('star-canvas');
+function resizeStars() {
+  starCanvas.width  = window.innerWidth;
+  starCanvas.height = window.innerHeight * 0.7;
+  const ctx = starCanvas.getContext('2d');
+  ctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+  for (let i = 0; i < 180; i++) {
+    const x   = Math.random() * starCanvas.width;
+    const y   = Math.random() * starCanvas.height;
+    const sz  = Math.random() < 0.2 ? 2 : 1;
+    const br  = Math.random() * 0.8 + 0.2;
+    ctx.fillStyle = `rgba(255,255,255,${br})`;
+    // pixel-style: snap to grid
+    const gx = Math.floor(x / PX) * PX;
+    const gy = Math.floor(y / PX) * PX;
+    ctx.fillRect(gx, gy, sz * PX, sz * PX);
+  }
+}
+resizeStars();
+window.addEventListener('resize', resizeStars);
+
+// ── MOON ──────────────────────────────────────────────────────────────────
+function drawMoon(canvas) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  // Moon body pixels (20x20 grid mapped to 80px canvas)
+  const p = 4; // pixel size
+  const moon = [
+    "....XXXXXXXX....",
+    "..XXXXXXXXXXXX..",
+    ".XXXXXXXXXXXXXX.",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    ".XXXXXXXXXXXXXX.",
+    "..XXXXXXXXXXXX..",
+    "....XXXXXXXX....",
+  ];
+  const craters = [
+    {x:5,y:5,r:1}, {x:11,y:8,r:2}, {x:7,y:12,r:1}, {x:13,y:12,r:1}
+  ];
+  const ox = (W - moon[0].length * p) / 2;
+  const oy = (H - moon.length * p) / 2;
+  moon.forEach((row, ry) => {
+    [...row].forEach((c, rx) => {
+      if (c === 'X') {
+        ctx.fillStyle = '#e8e0c8';
+        ctx.fillRect(ox + rx*p, oy + ry*p, p, p);
+      }
+    });
+  });
+  // craters
+  craters.forEach(cr => {
+    ctx.fillStyle = '#c8bfa8';
+    for (let dy = -cr.r; dy <= cr.r; dy++)
+      for (let dx = -cr.r; dx <= cr.r; dx++)
+        if (dx*dx+dy*dy <= cr.r*cr.r)
+          ctx.fillRect(ox+(cr.x+dx)*p, oy+(cr.y+dy)*p, p, p);
+  });
+  // glow
+  const grd = ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W/2);
+  grd.addColorStop(0,'rgba(220,220,180,0.1)');
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,W,H);
+}
+
+function drawSun(canvas) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const p = 4;
+  const sun = [
+    "....XXXXXXXX....",
+    "..XXXXXXXXXXXX..",
+    ".XXXXXXXXXXXXXX.",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXX",
+    ".XXXXXXXXXXXXXX.",
+    "..XXXXXXXXXXXX..",
+    "....XXXXXXXX....",
+  ];
+  const colors = ['#ffe066','#ffcc00','#ffd700','#fff176','#ffb300'];
+  const ox = (W - sun[0].length * p) / 2;
+  const oy = (H - sun.length * p) / 2;
+  sun.forEach((row, ry) => {
+    [...row].forEach((c, rx) => {
+      if (c === 'X') {
+        ctx.fillStyle = colors[Math.floor((rx+ry)%colors.length)];
+        ctx.fillRect(ox + rx*p, oy + ry*p, p, p);
+      }
+    });
+  });
+}
+
+// ── SUN RAYS ──────────────────────────────────────────────────────────────
+function drawSunRays() {
+  const canvas = document.getElementById('sun-rays');
+  canvas.width = 260; canvas.height = 260;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,260,260);
+  const cx = 130, cy = 130;
+  const rays = 12;
+  for (let i = 0; i < rays; i++) {
+    const angle = (i / rays) * Math.PI * 2;
+    const r1 = 50, r2 = 120 + Math.random()*10;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.fillStyle = `rgba(255,220,50,${0.07 + (i%3)*0.03})`;
+    ctx.beginPath();
+    ctx.moveTo(-8, r1);
+    ctx.lineTo(8, r1);
+    ctx.lineTo(4, r2);
+    ctx.lineTo(-4, r2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+drawSunRays();
+
+// ── MOUNTAINS ─────────────────────────────────────────────────────────────
+function drawMountains() {
+  const canvas = document.getElementById('mountains');
+  canvas.width  = window.innerWidth;
+  canvas.height = Math.round(window.innerHeight * 0.35);
+  canvas.style.position = 'absolute';
+  canvas.style.bottom   = '30%';
+  canvas.style.left     = '0';
+  canvas.style.zIndex   = '2';
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const peaks = [];
+  let x = 0;
+  while (x < W + 120) {
+    peaks.push({ x, h: H * (0.4 + Math.random() * 0.5) });
+    x += 60 + Math.random() * 100;
+  }
+  // Back mountains
+  ctx.fillStyle = '#0d1b36';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  peaks.forEach(p => ctx.lineTo(p.x, H - p.h));
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+  // Snow caps
+  peaks.forEach(p => {
+    const sx = p.x, sy = H - p.h;
+    const sw = 18;
+    ctx.fillStyle = 'rgba(220,230,255,0.15)';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx - sw, sy + sw * 1.5);
+    ctx.lineTo(sx + sw, sy + sw * 1.5);
+    ctx.closePath();
+    ctx.fill();
+  });
+  // Front hills
+  ctx.fillStyle = '#0a1520';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  const hills = [];
+  let hx = -80;
+  while (hx < W + 80) {
+    hills.push({ x: hx, h: H * (0.2 + Math.random() * 0.25) });
+    hx += 120 + Math.random() * 80;
+  }
+  hills.forEach(h => ctx.lineTo(h.x, H - h.h));
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
+drawMountains();
+window.addEventListener('resize', () => { drawMountains(); resizeStars(); });
+
+// ── PIXEL PORSCHE 911 ─────────────────────────────────────────────────────
+// 50x22 pixel art (each pixel = 4px)
+const CAR_GRID = [
+  "...................................................",
+  "..................YYYYY.YY.........................",
+  "...............YYYYYYYYYYYYYY......................",
+  "..............YYYYYYYYYYYYYYYYYYY..................",
+  "........DDDDDYYYYYYYYYYYYYYYYYYYYYYYDDD.........",
+  ".......DDDDDDDYYYYYYYYYYYYYYYYYYYYYYDDDD........",
+  ".......DDDDDDDYY.BBBBBBBBBBBBB.YYDDDDDD........",
+  "......GDDDDDDDDYY.BBBBBBBBBBBBB.YDDDDDDG.......",
+  "......GDDDDDDDDDYYY.BBBBBBBBB.YDDDDDDDDDG......",
+  "......GDDDDDDDDDDDYYYYYYYYYYYYYYDDDDDDDDG.......",
+  ".HHHHHHDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHHHHH...",
+  ".HHHHHHDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHHHHH...",
+  "..LLLLLDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDLLLL....",
+  "..LLLLL.RRRR...DDDDDDDDDDDDDDDDDDD...RRRR.....  ",
+  "........RRRR...............................RRRR. ",
+  ".........RR.................................RR.. ",
+];
+
+// Colour map
+const CM = {
+  'Y': '#f5c518', // yellow body
+  'D': '#c8a000', // dark yellow / shadow
+  'B': '#a8d8ff', // window blue tint
+  'G': '#888800', // wheel arch dark
+  'H': '#333333', // under body
+  'L': '#555500', // lower body shadow
+  'R': '#dddddd', // wheel rim
+  '.': null,
+};
+
+function drawCar() {
+  const canvas = document.getElementById('car-canvas');
+  const p = 4;
+  canvas.width  = CAR_GRID[0].length * p;
+  canvas.height = CAR_GRID.length * p;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  CAR_GRID.forEach((row, ry) => {
+    [...row].forEach((c, rx) => {
+      const col = CM[c];
+      if (!col) return;
+      ctx.fillStyle = col;
+      ctx.fillRect(rx*p, ry*p, p, p);
+    });
+  });
+
+  // Headlights (right side of car = left visually since driving right)
+  // drawn as bright yellow squares near front
+  ctx.fillStyle = '#fff8a0';
+  ctx.fillRect((CAR_GRID[0].length - 5)*p, 9*p, p*2, p*2);
+  ctx.fillStyle = '#ffe066';
+  ctx.fillRect((CAR_GRID[0].length - 6)*p, 10*p, p, p);
+
+  // Tail lights
+  ctx.fillStyle = '#ff2200';
+  ctx.fillRect(1*p, 9*p, p*2, p*2);
+  ctx.fillStyle = '#ff6600';
+  ctx.fillRect(1*p, 11*p, p*2, p);
+
+  // Wheel fills (dark circles)
+  drawPixelWheel(ctx, 6*p, 13*p, 3, p);
+  drawPixelWheel(ctx, (CAR_GRID[0].length - 9)*p, 13*p, 3, p);
+}
+
+function drawPixelWheel(ctx, cx, cy, r, p) {
+  // pixel circle
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx*dx + dy*dy <= r*r) {
+        ctx.fillStyle = '#111';
+        ctx.fillRect(cx + dx*p, cy + dy*p, p, p);
+      }
+    }
+  }
+  // rim
+  ctx.fillStyle = '#ccc';
+  ctx.fillRect(cx - p, cy - p, p*2, p*2);
+}
+
+drawCar();
+
+// ── CLOUDS ────────────────────────────────────────────────────────────────
+function drawCloud(x, y, scale) {
+  const div = document.createElement('div');
+  div.className = 'cloud';
+  div.style.left = x + 'px';
+  div.style.top  = y + 'px';
+  const c = document.createElement('canvas');
+  const p = Math.round(3 * scale);
+  const pattern = [
+    "..XXX....",
+    ".XXXXX...",
+    "XXXXXXX..",
+    ".XXXXXX..",
+    "..XXX....",
+  ];
+  c.width  = pattern[0].length * p;
+  c.height = pattern.length * p;
+  const ctx = c.getContext('2d');
+  pattern.forEach((row, ry) => {
+    [...row].forEach((ch, rx) => {
+      if (ch === 'X') {
+        ctx.fillStyle = `rgba(255,255,255,${0.7 + Math.random()*0.3})`;
+        ctx.fillRect(rx*p, ry*p, p, p);
+      }
+    });
+  });
+  div.appendChild(c);
+  div.style.animation = `cloudFloat ${8 + Math.random()*6}s linear infinite`;
+  div.style.animationDelay = `-${Math.random()*10}s`;
+  document.getElementById('clouds').appendChild(div);
+}
+
+const styleTag = document.createElement('style');
+styleTag.textContent = `
+@keyframes cloudFloat {
+  0%   { transform: translateX(-200px); }
+  100% { transform: translateX(calc(100vw + 200px)); }
+}`;
+document.head.appendChild(styleTag);
+
+for (let i = 0; i < 5; i++) {
+  drawCloud(Math.random() * window.innerWidth, 20 + Math.random() * 80, 0.8 + Math.random() * 0.8);
+}
+
+// ── ROAD DASHES ───────────────────────────────────────────────────────────
+const dashContainer = document.getElementById('road-dashes');
+for (let i = 0; i < 30; i++) {
+  const d = document.createElement('div');
+  d.className = 'dash';
+  dashContainer.appendChild(d);
+}
+
+// ── DAY/NIGHT TOGGLE ──────────────────────────────────────────────────────
+let isDay = false;
+
+function toggleDayNight() {
+  isDay = !isDay;
+  document.body.classList.toggle('day', isDay);
+  document.getElementById('mode-badge').textContent = isDay ? '☀️ DAY' : '🌙 NIGHT';
+  document.querySelector('#title span').textContent  = isDay ? 'SUNSHINE CRUISE' : 'NIGHT CRUISE';
+
+  const cel = document.getElementById('celestial-canvas');
+  isDay ? drawSun(cel) : drawMoon(cel);
+
+  // Animate sun rays
+  const rays = document.getElementById('sun-rays');
+  if (isDay) { rays.style.opacity = '1'; } else { rays.style.opacity = '0'; }
+}
+
+// Initial draw
+drawMoon(document.getElementById('celestial-canvas'));
+
+// ── HINT FADE ─────────────────────────────────────────────────────────────
+setTimeout(() => {
+  document.getElementById('celestial-hint').style.opacity = '0';
+}, 4000);
+</script>
+</body>
+</html>
